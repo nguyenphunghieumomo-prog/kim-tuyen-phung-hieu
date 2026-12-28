@@ -12,3 +12,15 @@ tao-link.html
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Original and source wedding photos
+photo-originals/
+photo-originals-*/
+**/photo-originals/
+**/*-original*.jpg
+**/*-original*.jpeg
+**/*-original*.png
+
+# Private guest/link files
+*khach*
+*danh-sach-khach*

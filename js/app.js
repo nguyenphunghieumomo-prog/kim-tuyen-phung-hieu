@@ -14,33 +14,41 @@ const play = () => music.play().catch(() => {});
 music.onplay = () => { musicBtn.classList.add('on'); musicBtn.setAttribute('aria-pressed', 'true'); };
 music.onpause = () => { musicBtn.classList.remove('on'); musicBtn.setAttribute('aria-pressed', 'false'); };
 musicBtn.onclick = () => music.paused ? play() : music.pause();
-$('#open').onclick = () => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    $('#cover').classList.add('hide');
-  } else {
-    $('.card').classList.add('opening');
-    setTimeout(() => $('#cover').classList.add('hide'), 650);
+let resumeMusicOnReturn = false;
+const pauseMusicForBackground = () => {
+  if (!music.paused) {
+    resumeMusicOnReturn = true;
+    music.pause();
   }
+};
+const resumeMusicFromBackground = () => {
+  if (resumeMusicOnReturn && !document.hidden) {
+    resumeMusicOnReturn = false;
+    play();
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pauseMusicForBackground();
+    stopGlitter();
+  } else {
+    startGlitter();
+    resumeMusicFromBackground();
+  }
+});
+window.addEventListener('blur', pauseMusicForBackground);
+window.addEventListener('focus', resumeMusicFromBackground);
+window.addEventListener('pagehide', pauseMusicForBackground);
+$('#open').onclick = () => {
+  $('.card').classList.add('opening');
+  setTimeout(() => $('#cover').classList.add('hide'), 850);
   document.body.classList.remove('locked');
   musicBtn.disabled = false;
   play();
-  startPetals();
-  startGlitter();
 };
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !music.paused) music.pause();
-  if (document.hidden) {
-    stopPetals();
-    stopGlitter();
-  } else {
-    startPetals();
-    startGlitter();
-  }
-});
 
-// Hiện nội dung nhẹ nhàng khi cuộn tới; bỏ hiệu ứng nếu khách chọn giảm chuyển động.
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-if (!reduceMotion.matches && 'IntersectionObserver' in window) {
+// Hiện nội dung và làm khung hoa văn sáng nhẹ khi cuộn tới.
+if ('IntersectionObserver' in window) {
   const revealObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
@@ -54,53 +62,32 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   });
 }
 
-// Cánh hoa rơi: giới hạn số lượng và chỉ chạy khi trang đang hiển thị.
-const maxPetals = 12;
-let petalTimer = null;
-function stopPetals() {
-  clearInterval(petalTimer);
-  petalTimer = null;
-  document.querySelectorAll('.petal').forEach(petal => petal.remove());
-}
-function startPetals() {
-  if (reduceMotion.matches || document.hidden || document.body.classList.contains('locked') || petalTimer) return;
-  petalTimer = setInterval(() => {
-    if (document.hidden || document.querySelectorAll('.petal').length >= maxPetals) return;
-    const p = el('i', {className:'petal'});
-    p.style.left = Math.random()*100 + 'vw';
-    p.style.animationDuration = 6 + Math.random()*5 + 's';
-    p.onanimationend = () => p.remove();
-    document.body.append(p);
-  }, 900);
-}
-const maxGlitter = 16;
+// Một hệ kim tuyến sao bốn cánh duy nhất, hiện cả trên bìa lẫn nội dung.
+const maxGlitter = () => matchMedia('(max-width: 600px)').matches ? 20 : 35;
 let glitterTimer = null;
 function stopGlitter() {
   clearInterval(glitterTimer);
   glitterTimer = null;
-  document.querySelectorAll('.glitter').forEach(glitter => glitter.remove());
 }
 function startGlitter() {
-  if (reduceMotion.matches || document.hidden || document.body.classList.contains('locked') || glitterTimer) return;
+  if (document.hidden || glitterTimer) return;
   glitterTimer = setInterval(() => {
-    if (document.hidden || document.querySelectorAll('.glitter').length >= maxGlitter) return;
-    const glitter = el('i', {className:'glitter', 'aria-hidden':'true'});
+    if (document.hidden || document.querySelectorAll('.glitter-star').length >= maxGlitter()) return;
+    const glitter = el('i', {className:'glitter-star', 'aria-hidden':'true'});
     glitter.style.left = `${Math.random() * 100}vw`;
-    glitter.style.setProperty('--drift', `${Math.round(Math.random() * 100 - 50)}px`);
-    glitter.style.animationDuration = `${4 + Math.random() * 3}s`;
-    glitter.onanimationend = () => glitter.remove();
+    glitter.style.top = `${Math.random() * 100}vh`;
+    glitter.style.setProperty('--size', `${6 + Math.random() * 10}px`);
+    glitter.style.setProperty('--drift', `${Math.round(Math.random() * 160 - 80)}px`);
+    glitter.style.setProperty('--fall-time', `${5 + Math.random() * 5}s`);
+    glitter.style.setProperty('--twinkle-time', `${0.65 + Math.random() * 0.9}s`);
+    glitter.style.setProperty('--star-color', Math.random() < 0.16 ? '#fff5df' : '#e2bc7a');
+    glitter.addEventListener('animationend', event => {
+      if (event.animationName === 'starFall') glitter.remove();
+    });
     document.body.append(glitter);
-  }, 260);
+  }, 240);
 }
-reduceMotion.addEventListener?.('change', event => {
-  if (event.matches) {
-    stopPetals();
-    stopGlitter();
-  } else {
-    startPetals();
-    startGlitter();
-  }
-});
+startGlitter();
 
 // Đếm ngược
 function tick() {
@@ -239,14 +226,21 @@ $('#rsvpBtn').onclick = () => { $('#rName').value ||= guest || ''; $('#rMsg').te
 $('#rClose').onclick = () => $('#rsvp').close();
 $('#rsvpForm').onsubmit = async e => {
   e.preventDefault();
-  const msg = $('#rMsg'), name = $('#rName').value.trim();
+  const form = $('#rsvpForm'), msg = $('#rMsg'), name = $('#rName').value.trim();
   if (!name) return;
-  if (!CONFIG.dbUrl) { msg.textContent = 'Chưa gửi được: thiệp chưa kết nối nơi nhận phản hồi.'; return; }
+  if (!CONFIG.rsvpUrl) { msg.textContent = 'Chưa gửi được: thiệp chưa kết nối nơi nhận phản hồi.'; return; }
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   msg.textContent = 'Đang gửi…';
   try {
-    const res = await fetch(`${CONFIG.dbUrl.replace(/\/$/, '')}/rsvp.json`, {method:'POST',
-      body: JSON.stringify({name, attend: $('#rAttend').value, count: Number($('#rCount').value), time: Date.now()})});
-    if (!res.ok) throw new Error(res.status);
+    const res = await fetch(CONFIG.rsvpUrl, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({name, attend:$('#rAttend').value, count:Number($('#rCount').value), guest})
+    });
+    const result = await res.json();
+    if (!res.ok || result?.ok !== true) throw new Error('RSVP endpoint rejected the response');
     msg.textContent = 'Đã gửi xác nhận. Cảm ơn bạn!';
   } catch { msg.textContent = 'Chưa gửi được, bạn thử lại giúp nhé.'; }
+  finally { submitButton.disabled = false; }
 };
