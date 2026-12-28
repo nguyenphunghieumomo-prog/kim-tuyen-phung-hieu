@@ -3,9 +3,9 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 
 // Tên khách: index.html?khach=Anh%20Quân
 const guestParam = new URLSearchParams(location.search).get('khach');
-const guest = guestParam?.trim().slice(0, 60) || 'Quý khách';
-$('.guest').textContent = guest;
-$('#wName').value = guest;
+const guest = guestParam?.trim().slice(0, 60) || '';
+$('.guest').textContent = guest || 'Quý khách';
+if (guest) $('#wName').value = guest;
 $('#coverPhoto').src = CONFIG.coverPhoto;
 
 // Mở thiệp + nhạc
