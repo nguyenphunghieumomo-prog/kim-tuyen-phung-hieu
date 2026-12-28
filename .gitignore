@@ -1,0 +1,14 @@
+# Local invite-link tool (keep private if moved into this repo)
+tao-link.html
+
+# Credentials and private local configuration
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
