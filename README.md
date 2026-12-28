@@ -20,3 +20,4 @@ Lưu bút cần cấu hình `dbUrl` và Firebase Realtime Database Rules cho nh�
 ## Triển khai
 
 Trang được xuất bản bằng GitHub Pages từ nhánh `main`, thư mục gốc `/`.
+Link chính thức: https://nguyenphunghieumomo-prog.github.io/thiep-cuoi/
